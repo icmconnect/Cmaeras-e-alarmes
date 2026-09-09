@@ -1,0 +1,6 @@
+{
+  "name": "Connectid Cam Nuvem",
+  "description": "Plataforma VSaaS de videomonitoramento, gravação e controle de câmeras em nuvem para Connectid.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+:root {
+  --primary: #1A3A8A;
+  --primary-light: #2A5BC8;
+  --secondary: #00B4D8;
+  --accent: #FF6B35;
+  --success: #00C853;
+  --warning: #FFC107;
+  --danger: #D32F2F;
+  --gray-50: #F8FAFC;
+  --gray-100: #F1F5F9;
+  --gray-200: #E2E8F0;
+  --gray-300: #CBD5E1;
+  --gray-600: #64748B;
+  --gray-800: #1E293B;
+  --gray-900: #0F172A;
+  --gradient-primary: linear-gradient(135deg, #1A3A8A 0%, #00B4D8 100%);
+}
+
+@theme {
+  --color-brand-primary: #1A3A8A;
+  --color-brand-light: #2A5BC8;
+  --color-brand-secondary: #00B4D8;
+  --color-brand-accent: #FF6B35;
+  --color-brand-success: #00C853;
+  --color-brand-warning: #FFC107;
+  --color-brand-danger: #D32F2F;
+  --color-brand-bg-soft: #F4F7FC;
+  --color-brand-bg-gradient-start: #F0F4FA;
+  --color-brand-bg-gradient-end: #EDF3FB;
+}
+
+body {
+  background-color: #F4F7FC;
+  color: #1E293B;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
