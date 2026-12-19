@@ -1,44 +1,60 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { fetchHDD } from '@/lib/hddService';
-import { withExponentialBackoff } from '@/lib/resilience';
+import {
+  applyLogicalAlarmCommand,
+  getAlarmPublicStatus,
+  verifyAlarmControlToken,
+} from '@/lib/alarmStore';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
+  const status = getAlarmPublicStatus();
+  return NextResponse.json({
+    success: true,
+    state: status,
+  });
+}
 
 export async function POST(req: NextRequest) {
+  const auth = verifyAlarmControlToken(req);
+  if (!auth.authorized) {
+    return NextResponse.json(
+      {
+        success: false,
+        tokenRequired: true,
+        error: 'Token de controle do alarme (ALARM_CONTROL_TOKEN) obrigatório para enviar comandos.',
+      },
+      { status: 401 }
+    );
+  }
+
   try {
     const body = await req.json();
-    const { command, addressId, idempotencyKey } = body;
+    const action = body?.action;
+    const zone = typeof body?.zone === 'string' ? body.zone : 'Todas as zonas';
+    const user = typeof body?.user === 'string' ? body.user : 'Cliente';
+    const partition = typeof body?.partition === 'string' ? body.partition : '01';
 
-    const executeCommand = async () => {
-      return await fetchHDD(`https://hddmaster.com.br/${addressId}`, {
-        method: 'POST',
-        headers: { 'X-Idempotency-Key': idempotencyKey },
-        body: JSON.stringify({ command })
-      });
-    };
-
-    const result = await withExponentialBackoff(executeCommand);
-    return NextResponse.json(result);
-
-  } catch (error: any) {
-    if (error.code === 'ETIMEDOUT' || error.httpStatus === 504) {
-      // Reconciliação
-      try {
-        const addressId = (await req.clone().json()).addressId;
-        const command = (await req.clone().json()).command;
-        
-        const currentStatus = await fetchHDD(`https://hddmaster.com.br/${addressId}/status`);
-        
-        if (currentStatus.state === command) {
-          return NextResponse.json({ 
-            success: true, 
-            reconciled: true, 
-            message: "Estado reconciliado com sucesso após timeout." 
-          });
-        }
-      } catch (reconcileError) {
-        return NextResponse.json({ error: "Falha crítica no comando do alarme e erro na reconciliação." }, { status: 502 });
-      }
+    if (action !== 'arm' && action !== 'disarm' && action !== 'partial') {
+      return NextResponse.json(
+        { success: false, error: 'Ação inválida. Use arm, partial ou disarm.' },
+        { status: 400 }
+      );
     }
-    
-    return NextResponse.json({ error: error.message }, { status: error.httpStatus || 500 });
+
+    const result = applyLogicalAlarmCommand({
+      action,
+      zone,
+      user,
+      partition,
+    });
+
+    return NextResponse.json({
+      success: true,
+      state: result.state,
+      event: result.event,
+    });
+  } catch {
+    return NextResponse.json({ success: false, error: 'Invalid request' }, { status: 400 });
   }
 }

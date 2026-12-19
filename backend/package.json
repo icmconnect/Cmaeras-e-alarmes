@@ -9,6 +9,13 @@
     "seed:admin": "node src/scripts/seedAdmin.js",
     "test": "jest",
     "test:fulltime": "node src/scripts/testFulltime.js",
+    "test:auth": "node src/scripts/testAuth.js",
+    "test:cameras": "node src/scripts/listCameras.js",
+    "test:stream": "node src/scripts/testStream.js",
+    "test:recordings": "node src/scripts/testRecordings.js",
+    "test:alarm": "node src/scripts/testAlarm.js",
+    "test:all": "node src/scripts/testAll.js",
+    "list:cameras": "node src/scripts/listCameras.js",
     "test:api": "node src/scripts/testAPI.js"
   },
   "dependencies": {

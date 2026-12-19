@@ -3,9 +3,10 @@ import {
   Users, Settings, Activity, Camera, MapPin, DollarSign, BrainCircuit, 
   ShieldAlert, Edit, Trash2, Plus, CheckCircle2, Key, Globe, Shield, 
   RefreshCw, Lock, Eye, EyeOff, Save, Sliders, Server, Bell, Video, Check,
-  Terminal, Play, AlertCircle, Copy, Radio, Sparkles
+  Terminal, Play, AlertCircle, Copy, Radio, Sparkles, Siren, ShieldCheck, Unlock
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useAlarm } from '@/context/AlarmContext';
 
 export function AdminDashboard({ navigateTo }: { navigateTo?: (view: any) => void }) {
   const { user, isMasterAdmin } = useAuth();
@@ -338,6 +339,7 @@ export function AdminCameras() {
 
 export function AdminUsers() {
   const [selectedUserForPerms, setSelectedUserForPerms] = useState<any | null>(null);
+  const [permSuccessMsg, setPermSuccessMsg] = useState<string | null>(null);
 
   const users = [
     { id: '1', name: 'João Silva', email: 'joao.silva@cliente.com.br', role: 'Cliente', cameras: '4/9', status: 'Ativo', statusColor: 'text-brand-success bg-green-50 border-green-200' },
@@ -357,6 +359,13 @@ export function AdminUsers() {
           <Plus className="w-4 h-4" /> Novo Usuário
         </button>
       </div>
+
+      {permSuccessMsg && (
+        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{permSuccessMsg}</span>
+        </div>
+      )}
 
       <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-[0_4px_20px_-4px_rgba(26,58,138,0.05)] border border-blue-100/60 overflow-hidden">
         <div className="overflow-x-auto">
@@ -454,8 +463,10 @@ export function AdminUsers() {
               </button>
               <button 
                 onClick={() => {
-                  alert('Permissões salvas com sucesso no banco de dados!');
+                  const targetName = selectedUserForPerms?.name || 'Usuário';
                   setSelectedUserForPerms(null);
+                  setPermSuccessMsg(`Permissões de ${targetName} atualizadas com sucesso!`);
+                  setTimeout(() => setPermSuccessMsg(null), 4000);
                 }}
                 className="px-4 py-2 bg-brand-primary hover:bg-brand-light text-white rounded-xl text-xs font-bold transition shadow-sm"
               >
@@ -474,6 +485,43 @@ export function AdminSettings() {
   const [fulltimeUrl, setFulltimeUrl] = useState('https://api.fulltime.com.br/v1');
   const [fulltimeToken, setFulltimeToken] = useState('793XXXbb-3b31-434b-be51-588XXXXXXe48c0');
   const [serverUrl, setServerUrl] = useState('http://localhost:8080');
+
+  // Alarm config state (useAlarm integration)
+  const {
+    config: globalAlarmConfig,
+    updateConfig: updateGlobalAlarmConfig,
+    status: alarmStatus,
+    armAlarm,
+    partialArmAlarm,
+    disarmAlarm,
+    sendContactIdEvent,
+  } = useAlarm();
+  const [alarmBrand, setAlarmBrand] = useState(globalAlarmConfig.brand || 'Intelbras');
+  const [alarmType, setAlarmType] = useState(globalAlarmConfig.type || 'Central Monitorada 24h (Contact ID)');
+  const [alarmModel, setAlarmModel] = useState(globalAlarmConfig.model || 'AMT 8000 Full Wireless');
+  const [alarmApiUrl, setAlarmApiUrl] = useState(globalAlarmConfig.apiUrl || '');
+  const [alarmApiKey, setAlarmApiKey] = useState(globalAlarmConfig.apiKey || '');
+  const [showAlarmKey, setShowAlarmKey] = useState(false);
+  const [alarmSaving, setAlarmSaving] = useState(false);
+  const [alarmSuccessMsg, setAlarmSuccessMsg] = useState<string | null>(null);
+  const [securitySaveMsg, setSecuritySaveMsg] = useState<string | null>(null);
+
+  const handleSaveAlarmConfig = async () => {
+    setAlarmSaving(true);
+    setAlarmSuccessMsg(null);
+    const ok = await updateGlobalAlarmConfig({
+      brand: alarmBrand,
+      type: alarmType,
+      model: alarmModel,
+      apiUrl: alarmApiUrl,
+      apiKey: alarmApiKey
+    });
+    setAlarmSaving(false);
+    if (ok) {
+      setAlarmSuccessMsg('Configurações da central de alarme atualizadas com sucesso! Refletidas no portal do cliente.');
+      setTimeout(() => setAlarmSuccessMsg(null), 4500);
+    }
+  };
 
   // Test bench state
   const [activeTest, setActiveTest] = useState<string | null>(null);
@@ -811,6 +859,219 @@ export function AdminSettings() {
         </div>
       </div>
 
+      {/* Configuração da Central de Alarme (Marca e Tipo do Alarme) */}
+      <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-[0_4px_20px_-4px_rgba(26,58,138,0.05)] border border-blue-100/60 p-6 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
+          <div>
+            <h2 className="text-base font-bold text-gray-800 flex items-center gap-2">
+              <Siren className="w-5 h-5 text-brand-danger animate-pulse" /> Configuração da Central de Alarme
+            </h2>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Configure a marca e o tipo de alarme que os clientes operam na área do cliente com os botões ARMAR e DESARMAR.
+            </p>
+          </div>
+          <span
+            className={`text-[11px] font-mono px-2.5 py-1 rounded-lg border w-fit font-bold flex items-center gap-1.5 ${
+              alarmStatus === 'armed'
+                ? 'bg-red-50 text-red-700 border-red-200'
+                : alarmStatus === 'partial'
+                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                alarmStatus === 'armed'
+                  ? 'bg-red-600 animate-ping'
+                  : alarmStatus === 'partial'
+                    ? 'bg-amber-500 animate-pulse'
+                    : 'bg-emerald-600'
+              }`}
+            />
+            Status: {alarmStatus === 'armed' ? 'SISTEMA ARMADO' : alarmStatus === 'partial' ? 'ARME PARCIAL' : 'SISTEMA DESARMADO'}
+          </span>
+        </div>
+
+        {alarmSuccessMsg && (
+          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-bold flex items-center gap-2 animate-in fade-in">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{alarmSuccessMsg}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Marca do Alarme */}
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-2">Marca do Alarme</label>
+            <div className="space-y-2">
+              <select
+                value={alarmBrand}
+                onChange={(e) => setAlarmBrand(e.target.value)}
+                className="w-full bg-gray-50/70 border border-gray-200 rounded-xl p-3 text-xs font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-brand-primary"
+              >
+                <option value="Intelbras">Intelbras (AMT 8000, 4010, 2018 E)</option>
+                <option value="JFL Alarmes">JFL Alarmes (SmartCloud 18, Active 20/32)</option>
+                <option value="Paradox">Paradox (EVO192, SP4000, MG5050)</option>
+                <option value="DSC">DSC (PowerSeries Neo, PC1832)</option>
+                <option value="Honeywell">Honeywell (Vista 20P, ProSeries)</option>
+                <option value="Hikvision AX PRO">Hikvision (Linha AX PRO Sem Fio)</option>
+                <option value="PPA Alarmes">PPA (Codigus, Citrox)</option>
+                <option value="ViaWeb">ViaWeb (System IP / GPRS)</option>
+                <option value="Outra">Outra Marca (Personalizada)</option>
+              </select>
+
+              {alarmBrand === 'Outra' && (
+                <input
+                  type="text"
+                  placeholder="Digite o nome da marca do alarme..."
+                  onChange={(e) => setAlarmBrand(e.target.value)}
+                  className="w-full bg-white border border-brand-primary/40 rounded-xl p-2.5 text-xs text-gray-800 outline-none focus:ring-2 focus:ring-brand-primary"
+                />
+              )}
+            </div>
+            <p className="text-[11px] text-gray-400 mt-1">Exibida no cartão de controle na tela do cliente.</p>
+          </div>
+
+          {/* Tipo de Alarme */}
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-2">Tipo de Alarme</label>
+            <select
+              value={alarmType}
+              onChange={(e) => setAlarmType(e.target.value)}
+              className="w-full bg-gray-50/70 border border-gray-200 rounded-xl p-3 text-xs font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-brand-primary"
+            >
+              <option value="Central Monitorada 24h">Central Monitorada 24h</option>
+              <option value="Detecção Perimetral & Sensores IVP">Detecção Perimetral & Sensores IVP</option>
+              <option value="Cerca Elétrica Integrada">Cerca Elétrica Integrada</option>
+              <option value="Barreira Infravermelha & Fotoelétrica">Barreira Infravermelha & Fotoelétrica</option>
+              <option value="Pânico Silencioso & Incêndio">Pânico Silencioso & Incêndio</option>
+              <option value="Sistema Híbrido (Câmeras + Alarme)">Sistema Híbrido (Câmeras + Alarme)</option>
+              <option value="Automonitoramento pelo Cliente">Automonitoramento pelo Cliente</option>
+            </select>
+            <p className="text-[11px] text-gray-400 mt-1">Classificação do sistema operacional de intrusão.</p>
+          </div>
+
+          {/* Modelo da Central */}
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-2">Modelo da Central de Alarme</label>
+            <input
+              type="text"
+              value={alarmModel}
+              onChange={(e) => setAlarmModel(e.target.value)}
+              placeholder="Ex: AMT 8000 Full Wireless"
+              className="w-full bg-gray-50/70 border border-gray-200 rounded-xl p-3 text-xs text-gray-800 outline-none focus:ring-2 focus:ring-brand-primary"
+            />
+            <p className="text-[11px] text-gray-400 mt-1">Identificação física ou linha da central instalada no local.</p>
+          </div>
+
+          {/* URL da API Personalizada (vou passar API depois) */}
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-2 flex items-center justify-between">
+              <span>Endpoint da API do Alarme</span>
+              <span className="text-[10px] text-brand-primary font-normal bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100">
+                API Personalizada
+              </span>
+            </label>
+            <input
+              type="text"
+              value={alarmApiUrl}
+              onChange={(e) => setAlarmApiUrl(e.target.value)}
+              placeholder="https://api.suacentral-alarme.com.br/v1 (vou passar API depois)"
+              className="w-full bg-gray-50/70 border border-gray-200 rounded-xl p-3 text-xs font-mono text-gray-800 outline-none focus:ring-2 focus:ring-brand-primary"
+            />
+            <p className="text-[11px] text-gray-400 mt-1">
+              Cole a URL da sua API de alarme aqui quando estiver disponível.
+            </p>
+          </div>
+
+          {/* Token da API do Alarme */}
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-2">Token / Chave de Acesso da Central</label>
+            <div className="relative">
+              <input
+                type={showAlarmKey ? "text" : "password"}
+                value={alarmApiKey}
+                onChange={(e) => setAlarmApiKey(e.target.value)}
+                placeholder="Insira a chave Bearer ou token de segurança"
+                className="w-full bg-gray-50/70 border border-gray-200 rounded-xl p-3 pr-10 text-xs font-mono text-gray-800 outline-none focus:ring-2 focus:ring-brand-primary"
+              />
+              <button
+                type="button"
+                onClick={() => setShowAlarmKey(!showAlarmKey)}
+                className="absolute right-3 top-3 text-gray-400 hover:text-gray-600"
+              >
+                {showAlarmKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+            <p className="text-[11px] text-gray-400 mt-1">Chave de autorização protegida pelo backend Connectid.</p>
+          </div>
+
+          {/* Ações de Teste e Informação */}
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-2">Teste Imediato da Central & Contact ID</label>
+            <div className="p-3 bg-gray-50/80 border border-gray-200 rounded-xl space-y-2.5">
+              <p className="text-[11px] text-gray-500">
+                Dispare comandos lógicos ou um frame Contact ID para validar o comportamento da Aba Alarmes:
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => armAlarm('Teste ADM', 'Master Admin')}
+                  className="flex-1 py-1.5 px-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Lock className="w-3.5 h-3.5" /> Armar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => partialArmAlarm('Perímetro ADM', 'Master Admin')}
+                  className="flex-1 py-1.5 px-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Shield className="w-3.5 h-3.5" /> Parcial
+                </button>
+                <button
+                  type="button"
+                  onClick={() => disarmAlarm('Teste ADM', 'Master Admin')}
+                  className="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Unlock className="w-3.5 h-3.5" /> Desarmar
+                </button>
+              </div>
+              <div className="pt-1 border-t border-gray-200/80 flex items-center justify-between gap-2">
+                <span className="text-[10px] font-mono text-gray-500">CID 1234 18 1 130 01 003</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void sendContactIdEvent('1234 18 1 130 01 003');
+                    setAlarmSuccessMsg('Evento Contact ID de teste (CID 130) enviado ao receptor.');
+                    setTimeout(() => setAlarmSuccessMsg(null), 3500);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-primary border border-blue-200 text-[11px] font-bold transition cursor-pointer"
+                >
+                  Simular Disparo CID
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+          <div className="text-[11px] text-gray-500 flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            Configurações sincronizadas automaticamente em tempo real
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSaveAlarmConfig}
+            disabled={alarmSaving}
+            className="px-6 py-2.5 bg-brand-primary hover:bg-brand-light text-white rounded-xl text-xs font-bold flex items-center gap-2 transition shadow-sm disabled:opacity-75 cursor-pointer"
+          >
+            <Save className="w-4 h-4" />
+            {alarmSaving ? 'Salvando...' : 'Salvar Configuração do Alarme'}
+          </button>
+        </div>
+      </div>
+
       {/* Protocolos e Políticas de Segurança */}
       <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-[0_4px_20px_-4px_rgba(26,58,138,0.05)] border border-blue-100/60 p-6 space-y-6">
         <h2 className="text-base font-bold text-gray-800 flex items-center gap-2 border-b border-gray-100 pb-3">
@@ -849,10 +1110,20 @@ export function AdminSettings() {
           </div>
         </div>
 
+        {securitySaveMsg && (
+          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-bold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{securitySaveMsg}</span>
+          </div>
+        )}
+
         <div className="flex justify-end pt-4 border-t border-gray-100">
           <button 
-            onClick={() => alert('Configurações salvas com sucesso!')}
-            className="px-6 py-2.5 bg-brand-primary hover:bg-brand-light text-white rounded-xl text-xs font-bold flex items-center gap-2 transition shadow-sm"
+            onClick={() => {
+              setSecuritySaveMsg('Políticas de segurança e protocolos salvos com sucesso!');
+              setTimeout(() => setSecuritySaveMsg(null), 4000);
+            }}
+            className="px-6 py-2.5 bg-brand-primary hover:bg-brand-light text-white rounded-xl text-xs font-bold flex items-center gap-2 transition shadow-sm cursor-pointer"
           >
             <Save className="w-4 h-4" /> Salvar Configurações
           </button>

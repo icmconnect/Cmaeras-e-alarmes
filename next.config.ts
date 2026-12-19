@@ -1,6 +1,14 @@
+console.log('>>> EVALUATING NEXT CONFIG <<<');
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: [
+    'ais-dev-skcv4o5zw65xnvdhczkldk-212588819787.us-east1.run.app',
+    'ais-pre-skcv4o5zw65xnvdhczkldk-212588819787.us-east1.run.app',
+    '*.run.app',
+    'localhost',
+    '127.0.0.1',
+  ],
   reactStrictMode: true,
   eslint: {
     ignoreDuringBuilds: true,
@@ -19,7 +27,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  output: 'standalone',
   transpilePackages: ['motion'],
   webpack: (config, {dev}) => {
     // HMR is disabled in AI Studio via DISABLE_HMR env var.

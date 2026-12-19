@@ -2,6 +2,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fulltimeClient } from '@/lib/fulltimeClient';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ slug: string[] }> }

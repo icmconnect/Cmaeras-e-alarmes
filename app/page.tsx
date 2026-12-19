@@ -4,18 +4,22 @@ import React, { useState } from 'react';
 import { 
   Camera, Calendar, Bell, Users, LayoutDashboard, Shield, Settings, 
   Menu, X, LogOut, Video, ChevronLeft, ChevronRight, User as UserIcon, 
-  Circle, Lock, ShieldAlert, Sparkles, LogIn
+  Circle, Lock, ShieldAlert, Sparkles, LogIn, Siren, Bot
 } from 'lucide-react';
 import { UserDashboard, CameraGrid, AlarmsView } from '@/components/views/UserViews';
 import { AdminDashboard, AdminCameras, AdminUsers, AdminSettings } from '@/components/views/AdminViews';
 import RecordingCalendar from '@/components/RecordingCalendar';
+import AutomationView from '@/components/views/AutomationView';
+import AlarmCardModal from '@/components/AlarmCardModal';
 import { AuthProvider, useAuth, MASTER_ADMIN_EMAIL } from '@/context/AuthContext';
+import { AlarmProvider, useAlarm } from '@/context/AlarmContext';
 import LoginView from '@/components/auth/LoginView';
 
-type View = 'dashboard' | 'cameras' | 'recordings' | 'alarms' | 'admin-dashboard' | 'admin-cameras' | 'admin-users' | 'admin-settings';
+type View = 'dashboard' | 'cameras' | 'recordings' | 'alarms' | 'automation' | 'admin-dashboard' | 'admin-cameras' | 'admin-users' | 'admin-settings';
 
 function MainAppContent() {
   const { user, isMasterAdmin, switchProfile, logout } = useAuth();
+  const { status: alarmStatus, openCard: openAlarmCard } = useAlarm();
   const [view, setView] = useState<View>('admin-dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -31,6 +35,7 @@ function MainAppContent() {
     { icon: Camera, label: 'Câmeras', id: 'cameras' as View },
     { icon: Calendar, label: 'Gravações', id: 'recordings' as View },
     { icon: Bell, label: 'Alarmes', id: 'alarms' as View },
+    { icon: Bot, label: 'Automações IoT', id: 'automation' as View },
   ];
 
   const adminItems = [
@@ -99,6 +104,7 @@ function MainAppContent() {
         </div>
       );
       case 'alarms': return <AlarmsView />;
+      case 'automation': return <AutomationView />;
       case 'admin-dashboard': return <AdminDashboard navigateTo={navigateTo} />;
       case 'admin-cameras': return <AdminCameras />;
       case 'admin-users': return <AdminUsers />;
@@ -276,6 +282,31 @@ function MainAppContent() {
           </div>
 
           <div className="flex items-center gap-3">
+            {/* Botão ALARME com Modal Instantâneo */}
+            <button 
+              onClick={openAlarmCard}
+              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl font-bold text-xs transition shadow-xs cursor-pointer border ${
+                alarmStatus === 'armed'
+                  ? 'bg-red-600 hover:bg-red-700 text-white border-red-500 shadow-red-500/20'
+                  : alarmStatus === 'partial'
+                    ? 'bg-amber-500 hover:bg-amber-600 text-white border-amber-400 shadow-amber-500/20'
+                    : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'
+              }`}
+              title="Controle da Central de Alarme (Armar / Parcial / Desarmar)"
+            >
+              <Siren className={`w-3.5 h-3.5 ${alarmStatus === 'armed' ? 'animate-pulse text-white' : alarmStatus === 'partial' ? 'text-white' : 'text-emerald-600'}`} />
+              <span>ALARME</span>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono font-bold ${
+                alarmStatus === 'armed'
+                  ? 'bg-red-800 text-white'
+                  : alarmStatus === 'partial'
+                    ? 'bg-amber-700 text-white'
+                    : 'bg-emerald-100 text-emerald-800'
+              }`}>
+                {alarmStatus === 'armed' ? 'ARMADO' : alarmStatus === 'partial' ? 'PARCIAL' : 'DESARMADO'}
+              </span>
+            </button>
+
             {/* User Profile Badge */}
             <div className="hidden sm:flex items-center gap-2.5 bg-gray-50/80 border border-gray-200/80 px-3 py-1.5 rounded-xl">
               <div className={`w-2.5 h-2.5 rounded-full ${isMasterAdmin ? 'bg-amber-500' : 'bg-brand-success'} animate-pulse`} />
@@ -316,6 +347,9 @@ function MainAppContent() {
         <div className="fixed inset-0 bg-black/50 z-20 md:hidden backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)}></div>
       )}
 
+      {/* Card Modal de Alarme Armar/Desarmar */}
+      <AlarmCardModal />
+
       {/* Login Modal */}
       {loginModalOpen && (
         <LoginView 
@@ -330,7 +364,9 @@ function MainAppContent() {
 export default function App() {
   return (
     <AuthProvider>
-      <MainAppContent />
+      <AlarmProvider>
+        <MainAppContent />
+      </AlarmProvider>
     </AuthProvider>
   );
 }
