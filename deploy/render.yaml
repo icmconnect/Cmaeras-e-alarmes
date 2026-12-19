@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: floredo-cloud
+    env: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: WAKE_WORD
+        value: Floredo
+      - key: ALEXA_ENABLED
+        value: "false"
+      - key: MONGODB_URI
+        sync: false
+      - key: OPENCLAW_TOKEN
+        sync: false
