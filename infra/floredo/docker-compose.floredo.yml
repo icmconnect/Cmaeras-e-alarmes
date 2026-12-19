@@ -1,0 +1,69 @@
+# FLOREDO — overlay opcional de infraestrutura (NÃO substitui o
+# docker-compose.yml da raiz). Subir só o perfil da fase:
+#   docker compose -f infra/floredo/docker-compose.floredo.yml --profile bus up -d
+#   docker compose -f infra/floredo/docker-compose.floredo.yml --profile home up -d
+#   docker compose -f infra/floredo/docker-compose.floredo.yml --profile vision up -d
+#
+# OpenClaw e icsee-ptz são instalados dos repositórios próprios
+# (icmconnect/openclaw, icmconnect/icsee-ptz) — sem imagem não oficial aqui.
+# Tudo abaixo é para rede local/VPN. Não expor estas portas à internet.
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: floredo-mosquitto
+    restart: unless-stopped
+    profiles: ["bus", "home", "vision"]
+    ports:
+      - "127.0.0.1:1883:1883"
+    volumes:
+      # Copiar mosquitto.conf.example para mosquitto.conf e ajustar antes.
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - floredo_mosquitto_data:/mosquitto/data
+      - floredo_mosquitto_log:/mosquitto/log
+
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: floredo-homeassistant
+    restart: unless-stopped
+    profiles: ["home"]
+    ports:
+      - "127.0.0.1:8123:8123"
+    volumes:
+      - floredo_ha_config:/config
+      - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      - mosquitto
+
+  frigate:
+    image: ghcr.io/blakeblackshear/frigate:stable
+    container_name: floredo-frigate
+    restart: unless-stopped
+    profiles: ["vision"]
+    shm_size: "256mb"
+    ports:
+      - "127.0.0.1:5000:5000"
+      - "127.0.0.1:8554:8554" # RTSP (go2rtc)
+      - "127.0.0.1:8555:8555/tcp" # WebRTC
+      - "127.0.0.1:8555:8555/udp"
+    volumes:
+      # Copiar frigate/config.yml.example para frigate/config.yml e ajustar
+      # URLs/credenciais das câmeras localmente (fora do Git).
+      - ./frigate/config.yml:/config/config.yml:ro
+      - floredo_frigate_media:/media/frigate
+      - type: tmpfs
+        target: /tmp/cache
+        tmpfs:
+          size: 1000000000
+    depends_on:
+      - mosquitto
+    # Acelerador de detecção (GPU/Coral) é específico do hardware de casa:
+    # descomentar na Fase 7 conforme o equipamento, ex.:
+    # devices:
+    #   - /dev/dri/renderD128
+
+volumes:
+  floredo_mosquitto_data:
+  floredo_mosquitto_log:
+  floredo_ha_config:
+  floredo_frigate_media:

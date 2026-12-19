@@ -1,0 +1,48 @@
+# Frigate — config mínima de exemplo (Fase 7 / FLOREDO VISION).
+# Copiar para config.yml (fora do Git) e trocar URL/usuário/senha reais.
+# Credenciais de câmera nunca entram no repositório.
+
+mqtt:
+  enabled: true
+  host: mosquitto
+  port: 1883
+  topic_prefix: frigate
+  # user: <usuario-mqtt>
+  # password: <senha-mqtt>
+
+detectors:
+  cpu:
+    type: cpu
+    num_threads: 2
+  # Trocar por GPU/Coral conforme o hardware de casa na Fase 7.
+
+record:
+  enabled: true
+  retain:
+    days: 3
+    mode: motion
+
+snapshots:
+  enabled: true
+  retain:
+    default: 7
+
+cameras:
+  portao:
+    ffmpeg:
+      inputs:
+        # Stream RTSP da câmera (direto ou via bridge icsee-ptz/go2rtc).
+        - path: rtsp://usuario:senha@192.168.1.50:554/stream1
+          roles:
+            - detect
+            - record
+    detect:
+      width: 1280
+      height: 720
+      fps: 5
+    objects:
+      track:
+        - person
+        - car
+        - dog
+        - cat

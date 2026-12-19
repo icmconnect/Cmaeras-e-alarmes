@@ -1,0 +1,10 @@
+# Mosquitto — exemplo local (Fases 6/7). Copiar para mosquitto.conf.
+# Antes de usar fora de teste: criar arquivo de senhas e trocar
+# allow_anonymous para false.
+listener 1883
+allow_anonymous true
+# password_file /mosquitto/config/passwd
+
+persistence true
+persistence_location /mosquitto/data/
+log_dest stdout
