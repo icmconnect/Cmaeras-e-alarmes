@@ -5,3 +5,6 @@ coverage/
 *.log
 .env*
 !.env.example
+# Links de câmera / segredos locais — nunca versionar
+cameras.local.json
+*.local.json

@@ -2,6 +2,7 @@
 const express = require('express');
 const router = express.Router();
 const authMiddleware = require('../middlewares/auth.middleware');
+const { getRtmpCameras } = require('../config/rtmpCameras');
 
 // Mock camera controller se controller não existir
 const mockCameras = [
@@ -12,13 +13,25 @@ const mockCameras = [
   { id: 'cam-005', name: 'Sala 101', address: 'Marília, SP', protocol: 'RTSP', status: 'error' }
 ];
 
+// Câmeras RTMP manuais (links só via variável de ambiente, repo é público)
+// entram na frente; mocks com o mesmo nome saem para não duplicar no painel.
+function listCameras() {
+  const manual = getRtmpCameras();
+  const manualNames = manual.map((c) => c.name.toLowerCase());
+  const rest = mockCameras.filter((c) => {
+    const n = c.name.toLowerCase();
+    return !manualNames.some((m) => m === n || m.endsWith(`- ${n}`));
+  });
+  return [...manual, ...rest];
+}
+
 // Rotas protegidas (qualquer usuário autenticado)
 router.get('/', authMiddleware.authenticate, (req, res) => {
-  res.json({ success: true, data: mockCameras });
+  res.json({ success: true, data: listCameras() });
 });
 
 router.get('/:id', authMiddleware.authenticate, (req, res) => {
-  const camera = mockCameras.find(c => c.id === req.params.id);
+  const camera = listCameras().find(c => c.id === req.params.id);
   if (!camera) return res.status(404).json({ success: false, message: 'Câmera não encontrada' });
   res.json({ success: true, data: camera });
 });
@@ -44,13 +57,13 @@ router.delete('/:id', authMiddleware.authenticate, authMiddleware.requireAdmin, 
   res.json({ success: true, message: 'Câmera excluída com sucesso' });
 });
 
-// Rota de sincronização - EXCLUSIVA Master Admin (gustavomacedo.consultor@gmail.com)
+// Rota de sincronização - EXCLUSIVA Master Admin
 router.post('/sync/hddmaster', authMiddleware.authenticate, authMiddleware.requireMasterAdmin, (req, res) => {
   res.json({
     success: true,
     message: 'Sincronização com HDDMaster realizada com sucesso pelo Master Admin.',
     timestamp: new Date().toISOString(),
-    camerasSynchronized: mockCameras.length
+    camerasSynchronized: listCameras().length
   });
 });
 
