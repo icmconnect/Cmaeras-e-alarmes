@@ -4,6 +4,8 @@ import type { NextRequest } from "next/server";
 // Trava de login do Floredo (casa) — Basic Auth fail-closed.
 // Sem FLOREDO_USER/FLOREDO_PASSWORD configurados, ninguém entra (503).
 // Com as variáveis, exige usuário/senha (401). Senha nunca vai no código.
+// Exceção: /api/alexa (a Alexa não manda Basic Auth) — essa rota tem trava
+// própria: ALEXA_SKILL_ID + timestamp anti-replay.
 export function middleware(request: NextRequest) {
   const user = process.env.FLOREDO_USER;
   const password = process.env.FLOREDO_PASSWORD;
@@ -52,6 +54,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|floredo-icon.svg|icon$).*)"],
+  matcher: ["/((?!api/alexa|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|floredo-icon.svg|icon$).*)"],
 };
-
